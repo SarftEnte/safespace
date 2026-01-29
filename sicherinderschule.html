@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="de" class="transition-colors duration-300">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeSpace - Dein Ort zum Reden</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Hintergrund-Verläufe */
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            background-attachment: fixed;
+        }
+
+        .dark body {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            background-attachment: fixed;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .dark .glass {
+            background: rgba(30, 41, 59, 0.7);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Chat UI Anpassungen */
+        #chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+        #chat-messages::-webkit-scrollbar-thumb {
+            background: rgba(0,0,0,0.1);
+            border-radius: 10px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 0.85rem 1.1rem;
+            border-radius: 1.25rem;
+            font-size: 0.95rem;
+            line-height: 1.4;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .message-user {
+            align-self: flex-end;
+            background: #2563eb;
+            color: white;
+            border-bottom-right-radius: 0.25rem;
+        }
+
+        .message-ai {
+            align-self: flex-start;
+            background: white;
+            color: #1e293b;
+            border-bottom-left-radius: 0.25rem;
+        }
+
+        .dark .message-ai {
+            background: #334155;
+            color: #f8fafc;
+        }
+
+        /* Tipp-Animation */
+        .dot-flashing {
+            position: relative;
+            width: 6px;
+            height: 6px;
+            border-radius: 5px;
+            background-color: #94a3b8;
+            animation: dotFlashing 1s infinite linear alternate;
+            animation-delay: .5s;
+        }
+        .dot-flashing::before, .dot-flashing::after {
+            content: '';
+            display: inline-block;
+            position: absolute;
+            top: 0;
+            width: 6px;
+            height: 6px;
+            border-radius: 5px;
+            background-color: #94a3b8;
+            animation: dotFlashing 1s infinite linear alternate;
+        }
+        .dot-flashing::before { left: -12px; animation-delay: 0s; }
+        .dot-flashing::after { left: 12px; animation-delay: 1s; }
+
+        @keyframes dotFlashing {
+            0% { background-color: #94a3b8; }
+            50%, 100% { background-color: #cbd5e1; }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 text-slate-800 dark:text-slate-100">
+
+    <div id="app" class="max-w-4xl mx-auto pb-24">
+        <!-- Header -->
+        <header class="flex flex-col items-center mb-12 fade-in">
+            <div class="w-full flex justify-end mb-4">
+                <button onclick="toggleDarkMode()" class="p-3 rounded-full glass hover:scale-110 active:scale-95 transition-all shadow-lg" id="theme-btn">
+                    <svg id="sun-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-yellow-500 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M12 5a7 7 0 100 14 7 7 0 000-14z" />
+                    </svg>
+                    <svg id="moon-icon" xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+                    </svg>
+                </button>
+            </div>
+            <h1 class="text-5xl md:text-6xl font-black text-slate-900 dark:text-white mb-4 text-center tracking-tight">SafeSpace</h1>
+            <p class="text-xl text-slate-600 dark:text-slate-400 text-center max-w-2xl">Ein sicherer Ort für deine mentale Gesundheit. Du bist nicht allein.</p>
+        </header>
+
+        <!-- Selection Grid -->
+        <div id="selection-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 fade-in">
+            <button onclick="showContent('stress')" class="glass p-8 rounded-[2rem] shadow-sm hover:shadow-2xl transition-all text-left group border-2 border-transparent hover:border-blue-400">
+                <div class="text-5xl mb-6">🧘</div>
+                <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Stress & Burnout</h3>
+                <p class="text-slate-500 dark:text-slate-400 leading-relaxed">Finde Ruhe und lerne, wie du den Druck im Alltag abbaust.</p>
+            </button>
+
+            <button onclick="showContent('lonely')" class="glass p-8 rounded-[2rem] shadow-sm hover:shadow-2xl transition-all text-left group border-2 border-transparent hover:border-purple-400">
+                <div class="text-5xl mb-6">🤝</div>
+                <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Einsamkeit</h3>
+                <p class="text-slate-500 dark:text-slate-400 leading-relaxed">Verstehe deine Gefühle und finde Wege zurück in Kontakt.</p>
+            </button>
+
+            <button onclick="showContent('anxiety')" class="glass p-8 rounded-[2rem] shadow-sm hover:shadow-2xl transition-all text-left group border-2 border-transparent hover:border-orange-400">
+                <div class="text-5xl mb-6">🌊</div>
+                <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Ängste</h3>
+                <p class="text-slate-500 dark:text-slate-400 leading-relaxed">Strategien, um Panik und kreisende Sorgen zu beruhigen.</p>
+            </button>
+
+            <button onclick="showContent('motivation')" class="glass p-8 rounded-[2rem] shadow-sm hover:shadow-2xl transition-all text-left group border-2 border-transparent hover:border-green-400">
+                <div class="text-5xl mb-6">🌱</div>
+                <h3 class="text-2xl font-bold text-slate-800 dark:text-white mb-2">Motivation</h3>
+                <p class="text-slate-500 dark:text-slate-400 leading-relaxed">Kleine Impulse für neue Energie und Lebensfreude.</p>
+            </button>
+        </div>
+
+        <!-- Detail View -->
+        <div id="content-detail" class="hidden fade-in">
+            <button onclick="showGrid()" class="mb-8 flex items-center font-bold text-blue-600 dark:text-blue-400 hover:translate-x-[-4px] transition-transform">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Zurück zur Übersicht
+            </button>
+
+            <div class="glass p-8 md:p-12 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
+                <h2 id="detail-title" class="text-4xl font-black text-slate-900 dark:text-white mb-6"></h2>
+                <div id="detail-text" class="text-xl text-slate-600 dark:text-slate-300 leading-relaxed mb-12"></div>
+                
+                <div class="mb-12">
+                    <p class="font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest text-xs mb-4">Hilfreiche Ressourcen</p>
+                    <a id="video-link" href="#" target="_blank" class="block w-full rounded-3xl overflow-hidden shadow-2xl group relative min-h-[250px] bg-cover bg-center">
+                        <div class="absolute inset-0 bg-black/50 group-hover:bg-black/30 transition-colors flex flex-col items-center justify-center p-8 text-center">
+                            <div class="w-20 h-20 bg-red-600 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform shadow-xl">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white fill-current" viewBox="0 0 20 20">
+                                    <path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.333-5.89a1.5 1.5 0 000-2.538L6.3 2.841z" />
+                                </svg>
+                            </div>
+                            <h4 class="text-white text-2xl font-bold">Passende Hilfe auf YouTube</h4>
+                            <p class="text-slate-200 mt-2">Wir haben aktuelle Videos zu diesem Thema für dich gesucht.</p>
+                        </div>
+                    </a>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-blue-600 p-8 rounded-3xl text-white shadow-lg">
+                        <p class="font-bold mb-1 opacity-80 uppercase text-xs tracking-widest">Soforthilfe</p>
+                        <h5 class="text-lg font-bold mb-2">Telefonseelsorge</h5>
+                        <a href="tel:08001110111" class="text-3xl font-black hover:underline block mb-2">0800 111 0 111</a>
+                        <p class="text-sm opacity-90">Kostenlos, anonym und 24/7 erreichbar.</p>
+                    </div>
+                    <div class="bg-white dark:bg-slate-800 p-8 rounded-3xl border border-slate-200 dark:border-slate-700 flex flex-col justify-center shadow-lg">
+                        <p class="text-slate-500 dark:text-slate-400 text-sm mb-3 font-semibold uppercase tracking-widest">Alternative</p>
+                        <a id="search-link" href="#" target="_blank" class="text-blue-600 dark:text-blue-400 font-bold text-lg hover:underline flex items-center">
+                            Mehr Ergebnisse suchen
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                            </svg>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AI Chat Toggle -->
+    <button id="chat-toggle" onclick="toggleChat()" class="fixed bottom-6 right-6 w-16 h-16 bg-blue-600 text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+        </svg>
+    </button>
+
+    <!-- AI Chat Window -->
+    <div id="chat-container" class="hidden fixed bottom-24 right-6 w-[90vw] md:w-96 glass rounded-3xl shadow-2xl flex-col z-50 fade-in border border-white/20 overflow-hidden">
+        <div class="p-5 border-b border-slate-200 dark:border-slate-700 flex justify-between items-center bg-white/50 dark:bg-slate-800/50">
+            <div class="flex items-center">
+                <div class="w-3 h-3 bg-green-500 rounded-full mr-2 shadow-[0_0_8px_rgba(34,197,94,0.6)]"></div>
+                <h3 class="font-bold">Mental Health Chat</h3>
+            </div>
+            <button onclick="toggleChat()" class="p-1 text-slate-400 hover:text-slate-600 transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <div id="chat-box" class="flex flex-col h-[450px]">
+            <div id="chat-messages" class="flex-grow overflow-y-auto p-4 flex flex-col gap-3">
+                <div class="message message-ai">Hallo, schön dass du da bist. Ich bin deine KI-Unterstützung. Möchtest du mir erzählen, was dich heute beschäftigt?</div>
+            </div>
+            <div id="typing-indicator" class="hidden px-8 py-3">
+                <div class="dot-flashing"></div>
+            </div>
+            <form id="chat-form" class="p-4 border-t border-slate-200 dark:border-slate-700 bg-white/30 dark:bg-slate-900/30 flex gap-2">
+                <input type="text" id="chat-input" autocomplete="off" placeholder="Schreibe eine Nachricht..." class="flex-grow bg-white dark:bg-slate-800 rounded-2xl px-5 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-inner">
+                <button type="submit" class="bg-blue-600 text-white p-3 rounded-2xl hover:bg-blue-700 transition-colors shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Content Database
+        const contentData = {
+            stress: {
+                title: "Stress & Burnout bewältigen",
+                text: "Stress ist eine natürliche Reaktion auf Herausforderungen, aber dauerhafter Druck schadet Körper und Geist. Lerne, Grenzen zu setzen, Atemtechniken anzuwenden und Phasen der Erholung bewusst einzuplanen.",
+                url: "https://www.youtube.com/results?search_query=stress+bewältigen+psychologie+tipps",
+                bg: "https://images.unsplash.com/photo-1518199266791-5375a83190b7?auto=format&fit=crop&w=800&q=80"
+            },
+            lonely: {
+                title: "Umgang mit Einsamkeit",
+                text: "Einsamkeit ist oft ein schmerzhaftes Gefühl, aber es ist auch ein Signal, das uns zeigt, wie wichtig soziale Verbindungen sind. Es gibt Wege, kleine Brücken zu anderen zu bauen und sich selbst wieder als Teil einer Gemeinschaft zu fühlen.",
+                url: "https://www.youtube.com/results?search_query=einsamkeit+überwinden+motivation",
+                bg: "https://images.unsplash.com/photo-1494173853739-c21f58b16055?auto=format&fit=crop&w=800&q=80"
+            },
+            anxiety: {
+                title: "Ängste & Panik verstehen",
+                text: "Angst versucht uns eigentlich zu schützen, schießt aber manchmal über das Ziel hinaus. Durch Verständnis der körperlichen Prozesse und gezielte Übungen wie 'Grounding' kannst du lernen, die Kontrolle zurückzugewinnen.",
+                url: "https://www.youtube.com/results?search_query=angst+panik+bewältigen+hilfe",
+                bg: "https://images.unsplash.com/photo-1474418397713-7ede21d49118?auto=format&fit=crop&w=800&q=80"
+            },
+            motivation: {
+                title: "Wege zu neuer Motivation",
+                text: "Wenn der Antrieb fehlt, fühlt sich alles schwer an. Der Schlüssel liegt oft nicht in großer Willenskraft, sondern in extrem kleinen Schritten und einer liebevollen Haltung sich selbst gegenüber.",
+                url: "https://www.youtube.com/results?search_query=antriebslosigkeit+überwinden+tipps",
+                bg: "https://images.unsplash.com/photo-1499209974431-9dac3adaf471?auto=format&fit=crop&w=800&q=80"
+            }
+        };
+
+        // Theme Toggle Logic
+        function toggleDarkMode() {
+            const html = document.documentElement;
+            const sun = document.getElementById('sun-icon');
+            const moon = document.getElementById('moon-icon');
+            
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                sun.classList.add('hidden');
+                moon.classList.remove('hidden');
+                localStorage.setItem('theme', 'light');
+            } else {
+                html.classList.add('dark');
+                sun.classList.remove('hidden');
+                moon.classList.add('hidden');
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+
+        // Init Theme
+        if (localStorage.getItem('theme') === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+            document.getElementById('sun-icon').classList.remove('hidden');
+            document.getElementById('moon-icon').classList.add('hidden');
+        }
+
+        // Navigation Logic
+        function showContent(key) {
+            const data = contentData[key];
+            document.getElementById('detail-title').innerText = data.title;
+            document.getElementById('detail-text').innerText = data.text;
+            
+            const linkCard = document.getElementById('video-link');
+            linkCard.href = data.url;
+            linkCard.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), url('${data.bg}')`;
+            
+            document.getElementById('search-link').href = data.url;
+
+            document.getElementById('selection-grid').classList.add('hidden');
+            document.getElementById('content-detail').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showGrid() {
+            document.getElementById('content-detail').classList.add('hidden');
+            document.getElementById('selection-grid').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // AI Chat Logic
+        const chatForm = document.getElementById('chat-form');
+        const chatInput = document.getElementById('chat-input');
+        const chatMessages = document.getElementById('chat-messages');
+        const chatContainer = document.getElementById('chat-container');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const apiKey = ""; // Wird in der Umgebung automatisch gesetzt
+
+        function toggleChat() {
+            chatContainer.classList.toggle('hidden');
+            chatContainer.classList.toggle('flex');
+            if (!chatContainer.classList.contains('hidden')) {
+                chatInput.focus();
+            }
+        }
+
+        function addMessage(text, role) {
+            const msgDiv = document.createElement('div');
+            msgDiv.className = `message ${role === 'user' ? 'message-user' : 'message-ai'} fade-in`;
+            msgDiv.textContent = text;
+            chatMessages.appendChild(msgDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        async function getAIResponse(userMessage) {
+            typingIndicator.classList.remove('hidden');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+
+            const systemPrompt = "Du bist ein empathischer KI-Berater für SafeSpace. Deine Aufgabe: Zuhören und emotional unterstützen bei psychischen Belastungen. Antworte auf Deutsch, kurz (2-3 Sätze), freundlich und niemals wertend. Erinnere in Krisenfällen sanft an die Telefonseelsorge (0800 111 0 111). Gib keine medizinischen Diagnosen.";
+
+            let retryCount = 0;
+            const delays = [1000, 2000, 4000, 8000, 16000];
+
+            async function callAPI() {
+                try {
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{ parts: [{ text: userMessage }] }],
+                            systemInstruction: { parts: [{ text: systemPrompt }] }
+                        })
+                    });
+
+                    if (!response.ok) throw new Error('Network error');
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text;
+                } catch (err) {
+                    if (retryCount < delays.length) {
+                        await new Promise(r => setTimeout(r, delays[retryCount++]));
+                        return callAPI();
+                    }
+                    throw err;
+                }
+            }
+
+            try {
+                const aiText = await callAPI();
+                typingIndicator.classList.add('hidden');
+                addMessage(aiText || "Ich bin gerade etwas sprachlos. Könntest du das nochmal anders formulieren?", 'ai');
+            } catch (err) {
+                typingIndicator.classList.add('hidden');
+                addMessage("Entschuldige, ich habe gerade technische Probleme. Bitte nutze die Telefonnummer oben für dringende Hilfe.", 'ai');
+            }
+        }
+
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const text = chatInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, 'user');
+            chatInput.value = '';
+            getAIResponse(text);
+        });
+    </script>
+</body>
+</html>
